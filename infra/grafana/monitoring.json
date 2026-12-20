@@ -1,0 +1,27 @@
+{
+  "uid": "stockvision-monitoring",
+  "title": "StockVision · Monitoring des traitements",
+  "schemaVersion": 39,
+  "refresh": "10s",
+  "time": {"from": "now-3h", "to": "now"},
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Ventes simulées reçues par minute",
+      "gridPos": {"x": 0, "y": 0, "w": 12, "h": 9},
+      "datasource": {"type": "postgres", "uid": "stockvision-postgres"},
+      "targets": [{"refId": "A", "format": "time_series", "rawQuery": true,
+        "rawSql": "SELECT date_trunc('minute',received_at) AS time, count(*) AS ventes FROM sales_events WHERE source='simulation' AND $__timeFilter(received_at) GROUP BY 1 ORDER BY 1"}]
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Derniers traitements et contrôles qualité",
+      "gridPos": {"x": 12, "y": 0, "w": 12, "h": 9},
+      "datasource": {"type": "postgres", "uid": "stockvision-postgres"},
+      "targets": [{"refId": "A", "format": "table", "rawQuery": true,
+        "rawSql": "SELECT created_at,stage,status,records FROM pipeline_runs ORDER BY created_at DESC LIMIT 30"}]
+    }
+  ]
+}
