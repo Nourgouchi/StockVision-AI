@@ -1,0 +1,6 @@
+-r requirements.txt
+setuptools>=70,<82; python_version >= "3.12"
+pyspark==3.5.5
+delta-spark==3.3.2
+great-expectations==1.19.0
+mlflow>=3,<4

@@ -1,0 +1,50 @@
+name: stockvision-auto
+services:
+  api:
+    ports: !override
+      - "127.0.0.1:8002:8000"
+    command: ["sh", "-ec", "python -m stockvision.seed_auto && exec python -m uvicorn stockvision.api:app --host 0.0.0.0 --port 8000"]
+    healthcheck:
+      start_period: 60s
+  ui:
+    ports: !override
+      - "127.0.0.1:8503:8501"
+  airflow:
+    volumes:
+      - ./stockvision:/workspace/stockvision:ro
+    environment:
+      PATH: /opt/airflow-venv/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin
+      STOCKVISION_SOURCE: auto
+      FAVORITA_DIRECTORY: ""
+  spark:
+    image: stockvision-auto-spark
+    volumes:
+      - ./stockvision:/workspace/stockvision:ro
+      - ivy-data:/root/.ivy2
+    environment:
+      SPARK_MAVEN_REPOSITORY: https://repo.maven.apache.org/maven2
+  mlflow:
+    mem_limit: 1536m
+  consumer:
+    profiles: [stream]
+    image: stockvision-auto-spark
+    command: ["python", "-m", "stockvision.spark_jobs", "stream", "--brokers", "kafka:9092"]
+    environment:
+      DATABASE_URL: ${DOCKER_DATABASE_URL:?URL PostgreSQL requise}
+      LAKEHOUSE_DIR: /lakehouse
+      SPARK_LOCAL_IP: 127.0.0.1
+      SPARK_MAVEN_REPOSITORY: https://repo.maven.apache.org/maven2
+    depends_on:
+      connect:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    volumes:
+      - ./stockvision:/workspace/stockvision:ro
+      - lakehouse-data:/lakehouse
+      - ivy-data:/root/.ivy2
+    mem_limit: 2500m
+volumes:
+  ivy-data:
+
+

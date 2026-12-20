@@ -1,0 +1,41 @@
+name: stockvision-pieces
+services:
+  api:
+    image: stockvision-auto-api
+    command: ["sh", "-ec", "python -m stockvision.pieces && exec python -m uvicorn stockvision.api:app --host 0.0.0.0 --port 8000"]
+    volumes:
+      - ./stockvision:/workspace/stockvision:ro
+      - ./data/local/mfcs/selection.csv:/input/selection.csv:ro
+    ports: !override
+      - "127.0.0.1:8002:8000"
+  ui:
+    image: stockvision-auto-ui
+    volumes:
+      - ./streamlit_app.py:/workspace/streamlit_app.py:ro
+      - ./stockvision:/workspace/stockvision:ro
+    ports: !override
+      - "127.0.0.1:8503:8501"
+  spark:
+    image: stockvision-auto-spark
+    volumes:
+      - ./stockvision:/workspace/stockvision:ro
+      - ./data/local/mfcs/selection.csv:/input/selection.csv:ro
+  mlflow:
+    image: stockvision-auto-mlflow
+  superset:
+    image: stockvision-auto-superset
+  airflow:
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        if [ -f /airflow/airflow-webserver.pid ]; then
+          mv /airflow/airflow-webserver.pid /airflow/airflow-webserver.pid.previous
+        fi
+        exec /opt/airflow-venv/bin/airflow standalone
+    image: stockvision-auto-airflow
+    environment:
+      STOCKVISION_SOURCE: pieces
+    volumes:
+      - ./orchestration:/workspace/orchestration:ro
+      - ./data/local/mfcs/selection.csv:/input/selection.csv:ro

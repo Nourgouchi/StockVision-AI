@@ -1,0 +1,41 @@
+name: stockvision-demo
+services:
+  api:
+    build:
+      context: .
+      dockerfile: infra/app/Dockerfile
+    environment:
+      APP_SECRET: ${APP_SECRET:?Lancer configurer.py}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Lancer configurer.py}
+      ANALYSTE_PASSWORD: ${ANALYSTE_PASSWORD:?Lancer configurer.py}
+      GESTIONNAIRE_PASSWORD: ${GESTIONNAIRE_PASSWORD:?Lancer configurer.py}
+      DATABASE_URL: sqlite:////workspace/data/local/demo.db
+    volumes:
+      - demo_data:/workspace/data/local
+    ports:
+      - "127.0.0.1:8002:8000"
+    command: ["sh","-ec","python -m stockvision.demo_prof && exec python -m uvicorn stockvision.api:app --host 0.0.0.0 --port 8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  ui:
+    build:
+      context: .
+      dockerfile: infra/app/Dockerfile
+    environment:
+      API_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8503:8501"
+    command: ["python","-m","streamlit","run","streamlit_app.py","--server.address=0.0.0.0","--server.headless=true"]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health')"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+volumes:
+  demo_data:

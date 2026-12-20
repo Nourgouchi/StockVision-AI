@@ -1,0 +1,33 @@
+name: stockvision-olist
+services:
+  api:
+    image: stockvision-auto-api
+    command: ["sh", "-ec", "python -m stockvision.olist /input/olist.zip && exec python -m uvicorn stockvision.api:app --host 0.0.0.0 --port 8000"]
+    volumes:
+      - ./stockvision:/workspace/stockvision:ro
+      - ./data/local/olist.zip:/input/olist.zip:ro
+    ports: !override
+      - "127.0.0.1:8002:8000"
+  ui:
+    image: stockvision-auto-ui
+    volumes:
+      - ./streamlit_app.py:/workspace/streamlit_app.py:ro
+      - ./stockvision:/workspace/stockvision:ro
+    ports: !override
+      - "127.0.0.1:8503:8501"
+  spark:
+    image: stockvision-auto-spark
+    volumes:
+      - ./stockvision:/workspace/stockvision:ro
+      - ./data/local/olist.zip:/input/olist.zip:ro
+  mlflow:
+    image: stockvision-auto-mlflow
+  superset:
+    image: stockvision-auto-superset
+  airflow:
+    image: stockvision-auto-airflow
+    environment:
+      STOCKVISION_SOURCE: olist
+    volumes:
+      - ./orchestration:/workspace/orchestration:ro
+      - ./data/local/olist.zip:/input/olist.zip:ro
